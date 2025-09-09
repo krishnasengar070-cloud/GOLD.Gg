@@ -3,149 +3,290 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Quotation Generator (Final)</title>
+<title>Gold Graphic India — Quotation & Invoice</title>
+
+<!-- jsPDF -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
 <style>
+  /* ========== Brand (gold) themed variables ========== */
   :root{
-    --bg:#f3f6f9; --card:#fff; --text:#111; --muted:#666; --accent:#2563eb; --green:#10b981; --danger:#ef4444; --table-border:#ddd;
-  }
-  .dark{
-    --bg:#0f1724; --card:#0b1220; --text:#e6eef8; --muted:#9fb3d1; --accent:#60a5fa; --green:#34d399; --danger:#fb7185; --table-border:#223243;
+    --bg: #fbf8f4;
+    --card: #fff;
+    --text: #1b1b1b;
+    --muted: #6b6b6b;
+    --gold-500: #d4a017;
+    --gold-600: #b8860b;
+    --gold-300: #f2d9a0;
+    --danger: #ef4444;
+    --table-border: #e6d9b3;
+    --glass: rgba(255,255,255,0.6);
   }
 
-  /* layout */
-  body{font-family:Arial, sans-serif;background:var(--bg);padding:18px;color:var(--text);transition:background .2s,color .2s}
-  .card{max-width:980px;margin:0 auto;background:var(--card);padding:18px;border-radius:8px;box-shadow:0 6px 26px rgba(2,6,23,0.08)}
+  .dark{
+    --bg: #0b0a08;
+    --card: #0f1210;
+    --text: #f4ecd5;
+    --muted: #bfb69a;
+    --gold-500: #f0c85f;
+    --gold-600: #d4a017;
+    --gold-300: #3a2a10;
+    --danger: #fb7185;
+    --table-border: #2b2a24;
+    --glass: rgba(255,255,255,0.02);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--bg) 0%, #fffefc 100%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* NAVBAR - now a 3-column grid to center nav links */
+  .navbar{
+    display:grid;
+    grid-template-columns: auto 1fr auto;
+    align-items:center;
+    gap:12px;
+    padding:12px 18px;
+    background: linear-gradient(90deg, rgba(212,160,23,0.12), rgba(212,160,23,0.04));
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    position:sticky;
+    top:0;
+    z-index:40;
+    backdrop-filter: blur(6px);
+  }
+
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo-wrap{
+    display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:8px;
+    background:linear-gradient(135deg,var(--gold-500),var(--gold-600));
+    box-shadow: 0 6px 18px rgba(180,130,20,0.12);
+  }
+  .brand svg{width:28px;height:28px;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.08))}
+  .brand .title{font-weight:800;font-size:16px;letter-spacing:0.2px;color:var(--text)}
+  .brand .subtitle{display:block;font-weight:600;font-size:11px;color:var(--muted);margin-top:-2px}
+
+  /* center area for nav links */
+  .nav-center{justify-self:center; display:flex; align-items:center;}
+  .nav-links{display:flex;gap:10px;align-items:center}
+  .nav-link{
+    padding:8px 14px;border-radius:10px;font-weight:700;color:var(--muted);background:transparent;border:0;cursor:pointer;
+    transition: all .12s ease;
+    font-size:14px;
+  }
+  .nav-link:hover{transform:translateY(-2px)}
+  .nav-link.active{background:linear-gradient(90deg, rgba(212,160,23,0.12), rgba(212,160,23,0.04));color:var(--text);box-shadow:0 6px 18px rgba(180,130,20,0.06)}
+
+  .nav-actions{display:flex;gap:12px;align-items:center;justify-self:end}
+
+  /* container & card */
+  .container{max-width:1000px;margin:18px auto;padding:18px}
+  .card{background:var(--card);border-radius:12px;box-shadow:0 10px 30px rgba(20,18,12,0.06);padding:20px;border:1px solid var(--table-border)}
+
   h2{margin:0 0 8px 0;font-size:20px}
-  label{display:block;margin-top:10px;font-weight:700;font-size:13px}
-  input,textarea,select{width:100%;padding:8px;margin-top:6px;border:1px solid var(--table-border);border-radius:6px;box-sizing:border-box;background:transparent;color:var(--text);font-size:14px}
-  textarea{min-height:60px;resize:vertical}
-  .flex{display:flex;gap:10px}
+  label{display:block;margin-top:10px;font-weight:700;color:var(--muted)}
+  input,textarea,select{width:100%;padding:10px;margin-top:6px;border:1px solid var(--table-border);border-radius:8px;box-sizing:border-box;background:transparent;color:var(--text);font-size:14px}
+  textarea{min-height:70px;resize:vertical}
+  .flex{display:flex;gap:12px}
   .flex> *{flex:1}
-  button{margin-top:12px;padding:10px 14px;font-size:15px;border:0;border-radius:6px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
-  .btn-green{background:var(--green)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* buttons */
+  .btn{padding:10px 14px;border-radius:8px;border:0;font-weight:700;cursor:pointer;background:var(--gold-500);color:#fff;box-shadow:0 8px 20px rgba(180,130,20,0.08)}
+  .btn.secondary{background:transparent;border:1px solid var(--table-border);color:var(--text);font-weight:700}
+  .btn.green{background:var(--gold-600)}
+  .btn.full{width:100%}
+
+  /* table */
   table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
   th,td{border:1px solid var(--table-border);padding:8px;text-align:center;vertical-align:middle}
-  th{background:rgba(0,0,0,0.03);font-weight:700}
+  th{background:linear-gradient(90deg, rgba(212,160,23,0.06), rgba(212,160,23,0.02));font-weight:700}
   .text-right{text-align:right}
-  .small-btn{padding:6px 8px;font-size:13px;border-radius:6px;border:0;cursor:pointer}
+  .small-btn{padding:6px 8px;border-radius:8px;border:0;cursor:pointer}
   .remove-btn{background:var(--danger);color:#fff}
-  .add-btn{background:var(--green);color:#fff;margin-top:8px;width:100%;display:block}
-  .muted{color:var(--muted);font-size:13px}
-  .totals{font-weight:700}
-  .controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
-  .controls-left{display:flex;gap:10px;align-items:center}
+  .add-btn{background:var(--gold-500);color:#fff;margin-top:8px;width:100%;display:block;border-radius:8px}
 
-  /* slider */
-  .switch {position: relative; display: inline-block; width: 50px; height: 24px;}
+  .totals{font-weight:800;font-size:16px;color:var(--gold-600)}
+
+  /* switch */
+  .switch {position: relative; display: inline-block; width: 54px; height: 28px;}
   .switch input {opacity: 0; width: 0; height: 0;}
-  .slider {position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px;}
-  .slider:before {position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;}
-  input:checked + .slider {background-color: var(--accent);}
+  .slider {position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 28px;}
+  .slider:before {position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;}
+  input:checked + .slider {background-color: var(--gold-500);}
   input:checked + .slider:before {transform: translateX(26px);}
 
-  /* responsive tweaks */
-  @media (max-width:560px){
-    .flex{flex-direction:column}
-    th,td{font-size:12px;padding:6px}
-    .card{padding:14px}
+  /* responsive */
+  @media (max-width:860px){
+    .nav-center{justify-self:center}
+    .nav-links{gap:8px}
+    .nav-link{padding:6px 10px;font-size:13px}
+    .flex{flex-direction:column;gap:8px}
+    .brand .title{font-size:14px}
+    .brand .logo-wrap{width:42px;height:42px}
+  }
+
+  @media (max-width:520px){
+    .navbar{grid-template-columns: auto 1fr auto; padding:10px}
+    .nav-links{gap:6px}
   }
 </style>
 </head>
 <body>
-<div class="card" id="card">
-  <div class="controls">
-    <div class="controls-left">
-      <h2 id="title">Quotation Generator</h2>
+  <!-- NAVBAR -->
+  <div class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="brand" aria-hidden="false">
+      <div class="logo-wrap" aria-hidden="true">
+        <!-- simple gold icon -->
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="3" y="7" width="18" height="10" rx="2" fill="white" opacity="0.12"/>
+          <path d="M6 7v-2a2 2 0 012-2h8a2 2 0 012 2v2" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>
+          <rect x="7.5" y="10.5" width="3" height="2" rx="0.5" fill="white" opacity="0.95"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">Gold Graphic India</div>
+        <div class="subtitle">MFGR of Printing Machine</div>
+      </div>
     </div>
 
-    <div style="display:flex;gap:16px;align-items:center">
-      <div class="toggle" style="display:flex;align-items:center;gap:8px">
-        <label id="themeLabel" for="themeToggle" style="font-size:13px">Dark</label>
-        <label class="switch" aria-label="Theme switch">
-          <input id="themeToggle" type="checkbox" onchange="toggleTheme()" />
+    <!-- centered nav links -->
+    <div class="nav-center" role="tablist" aria-label="Tools">
+      <div class="nav-links" id="nav-links">
+        <button class="nav-link active" id="nav-quotation" type="button" role="tab" aria-selected="true">Quotation</button>
+        <button class="nav-link" id="nav-invoice" type="button" role="tab" aria-selected="false">Invoice</button>
+      </div>
+    </div>
+
+    <div class="nav-actions" aria-hidden="false">
+      <div style="display:flex;align-items:center;gap:8px">
+        <label for="themeToggle" style="font-weight:700;color:var(--muted);font-size:13px;margin-right:4px">Theme</label>
+        <label class="switch" title="Toggle dark mode">
+          <input id="themeToggle" type="checkbox" />
           <span class="slider"></span>
         </label>
       </div>
     </div>
   </div>
 
-  <label for="to">To</label>
-  <textarea id="to" placeholder="Client name & address"></textarea>
+  <!-- CONTENT -->
+  <div class="container">
+    <!-- QUOTATION SECTION (existing app) -->
+    <div id="section-quotation" class="card" role="main" aria-labelledby="nav-quotation">
+      <h2>Quotation Generator</h2>
 
-  <div class="flex" style="margin-top:8px">
-    <div>
-      <label for="date">Date</label>
-      <input id="date" type="text" maxlength="10" placeholder="DD/MM/YYYY">
+      <label for="to">To</label>
+      <textarea id="to" placeholder="Client name & address"></textarea>
+
+      <div class="flex" style="margin-top:8px">
+        <div>
+          <label for="date">Date</label>
+          <input id="date" type="text" maxlength="10" placeholder="DD/MM/YYYY">
+        </div>
+        <div>
+          <label for="gstNo">GST No (optional)</label>
+          <input id="gstNo" type="text" placeholder="06XXXXXXXXX">
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px">Items</h3>
+      <table id="itemsTable" aria-label="Items">
+        <thead>
+          <tr>
+            <th>Printing Machine Model</th>
+            <th>Model</th>
+            <th>Basic Price</th>
+            <th>Packing</th>
+            <th>Insurance</th>
+            <th>Transport</th>
+            <th>GST (18%)</th>
+            <th>Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <button type="button" class="add-btn" onclick="addRow()">+ Add Item</button>
+
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:14px">
+        <div class="muted" style="margin-right:8px">Grand Total:</div>
+        <div id="grandTotal" class="totals">0.00</div>
+      </div>
+
+      <div style="margin-top:18px">
+        <label for="intro">Intro / Note</label>
+        <textarea id="intro">Dear Sir, We are very thankful for your keen interest in our product and have pleasure to quote our lowest rate as follow:</textarea>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:10px">
+        <button type="button" class="btn" onclick="generatePDF()">Generate PDF (Open)</button>
+        <button type="button" class="btn green" onclick="downloadPDF()">Download PDF</button>
+      </div>
+
+      <div style="margin-top:12px" class="muted">
+        Tip: On phones use numeric keyboard for prices. Enter numbers normally (e.g., 400000 or 400000.00). Totals show with commas and two decimals.
+      </div>
     </div>
-    <div>
-      <label for="gstNo">GST No (optional)</label>
-      <input id="gstNo" type="text" placeholder="06XXXXXXXXX">
+
+    <!-- INVOICE SECTION (blank placeholder for now) -->
+    <div id="section-invoice" class="card" role="main" aria-labelledby="nav-invoice" style="display:none;">
+      <h2>Invoice Generator</h2>
+      <p class="muted">This section is reserved for the Invoice Generator. You can add fields and logic here tomorrow — items, qty, rate, invoice number, and PDF export. For now it's a blank workspace.</p>
+
+      <!-- Simple placeholder layout so you can start here tomorrow -->
+      <div style="margin-top:12px">
+        <label>Client</label>
+        <input type="text" placeholder="Client name & address">
+      </div>
+
+      <div class="flex" style="margin-top:8px">
+        <div>
+          <label>Date</label>
+          <input type="text" placeholder="DD/MM/YYYY">
+        </div>
+        <div>
+          <label>Invoice No</label>
+          <input type="text" placeholder="INV-2025-001">
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <label>Notes</label>
+        <textarea placeholder="Any invoice notes..."></textarea>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:10px">
+        <button type="button" class="btn secondary" onclick="showQuotation()">Back to Quotation</button>
+      </div>
     </div>
   </div>
-
-  <h3 style="margin-top:18px">Items</h3>
-  <table id="itemsTable" aria-label="Items table">
-    <thead>
-      <tr>
-        <th>Printing Machine Model</th>
-        <th>Model</th>
-        <th>Basic Price</th>
-        <th>Packing</th>
-        <th>Insurance</th>
-        <th>Transport</th>
-        <th>GST (18%)</th>
-        <th>Total</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-
-  <!-- full width add button; type="button" fixed -->
-  <button type="button" class="add-btn" onclick="addRow()">+ Add Item</button>
-
-  <div style="display:flex;justify-content:flex-end;align-items:center;gap:20px;margin-top:14px">
-    <div class="muted">Grand Total:</div>
-    <div id="grandTotal" class="totals">0.00</div>
-  </div>
-
-  <div style="margin-top:18px">
-    <label for="intro">Intro / Note</label>
-    <textarea id="intro">Dear Sir, We are very thankful for your keen interest in our product and have pleasure to quote our lowest rate as follow:</textarea>
-  </div>
-
-  <div style="margin-top:12px;display:flex;gap:10px">
-    <button type="button" onclick="generatePDF()">Generate PDF (Open)</button>
-    <button type="button" class="btn-green" onclick="downloadPDF()">Download PDF</button>
-  </div>
-
-  <div style="margin-top:12px" class="muted">
-    Tip: On phones use numeric keyboard for prices. Enter numbers normally (e.g., 400000 or 400000.00). Totals show with commas and two decimals.
-  </div>
-</div>
 
 <script>
 /* =========================
-   Helpers & constants
+   Keep core logic intact for Quotation (unchanged)
    ========================= */
+
+/* Helpers & constants */
 const GST_RATE = 0.18;
 function displayFormat(n){ return Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2, maximumFractionDigits:2}); }
 function parseNum(s){ if(s === null || s === undefined) return 0; return parseFloat(String(s).replace(/,/g,"")) || 0; }
 function today(){ const d=new Date(); return String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0") + "/" + d.getFullYear(); }
 
-/* =========================
-   Theme handling
-   ========================= */
+/* Theme toggle (persist) */
 const themeToggle = document.getElementById("themeToggle");
 function applySavedTheme(){ const t = localStorage.getItem("qg_theme") || "light"; if(t==="dark"){ document.documentElement.classList.add("dark"); themeToggle.checked = true; } else { document.documentElement.classList.remove("dark"); themeToggle.checked = false; } }
 function toggleTheme(){ if(themeToggle.checked){ document.documentElement.classList.add("dark"); localStorage.setItem("qg_theme","dark"); } else { document.documentElement.classList.remove("dark"); localStorage.setItem("qg_theme","light"); } }
+themeToggle.addEventListener("change", toggleTheme);
 applySavedTheme();
 
-/* =========================
-   Date auto + slash formatting
-   ========================= */
+/* Date auto formatting */
 const dateInput = document.getElementById("date");
 dateInput.value = today();
 dateInput.addEventListener("input", function(){
@@ -156,46 +297,28 @@ dateInput.addEventListener("input", function(){
   else this.value = v;
 });
 
-/* =========================
-   Items table (mobile-friendly)
-   ========================= */
+/* Input creators (mobile-friendly) */
 function makeTextInput(cls){ const i = document.createElement("input"); i.type = "text"; i.className = cls; i.addEventListener("input", ()=>{ const r = i.closest("tr"); calculateRow(r); }); return i; }
-// Use tel + inputmode=decimal so mobile shows numeric keyboard but input remains flexible
 function makeNumberInput(cls, val="0"){ const i = document.createElement("input"); i.type = "tel"; i.inputMode = "decimal"; i.className = cls; i.value = val; i.addEventListener("input", ()=>{ const r = i.closest("tr"); calculateRow(r); }); return i; }
 
+/* Add / remove rows */
 function addRow(defaults = {}){
   const tbody = document.querySelector("#itemsTable tbody");
   const tr = document.createElement("tr");
 
   const tdMachine = document.createElement("td");
-  const inpMachine = makeTextInput("machine");
-  inpMachine.value = defaults.machine || "";
-  tdMachine.appendChild(inpMachine);
+  const inpMachine = makeTextInput("machine"); inpMachine.value = defaults.machine || ""; tdMachine.appendChild(inpMachine);
 
   const tdModel = document.createElement("td");
-  const inpModel = makeTextInput("model");
-  inpModel.value = defaults.model || "";
-  tdModel.appendChild(inpModel);
+  const inpModel = makeTextInput("model"); inpModel.value = defaults.model || ""; tdModel.appendChild(inpModel);
 
-  const tdBasic = document.createElement("td");
-  tdBasic.appendChild(makeNumberInput("basic", defaults.basic || "0"));
+  const tdBasic = document.createElement("td"); tdBasic.appendChild(makeNumberInput("basic", defaults.basic || "0"));
+  const tdPacking = document.createElement("td"); tdPacking.appendChild(makeNumberInput("packing", defaults.packing || "0"));
+  const tdIns = document.createElement("td"); tdIns.appendChild(makeNumberInput("insurance", defaults.insurance || "0"));
+  const tdTrans = document.createElement("td"); tdTrans.appendChild(makeNumberInput("transport", defaults.transport || "0"));
 
-  const tdPacking = document.createElement("td");
-  tdPacking.appendChild(makeNumberInput("packing", defaults.packing || "0"));
-
-  const tdIns = document.createElement("td");
-  tdIns.appendChild(makeNumberInput("insurance", defaults.insurance || "0"));
-
-  const tdTrans = document.createElement("td");
-  tdTrans.appendChild(makeNumberInput("transport", defaults.transport || "0"));
-
-  const tdGst = document.createElement("td");
-  tdGst.className = "gst text-right";
-  tdGst.textContent = displayFormat(0);
-
-  const tdTotal = document.createElement("td");
-  tdTotal.className = "total text-right";
-  tdTotal.textContent = displayFormat(0);
+  const tdGst = document.createElement("td"); tdGst.className = "gst text-right"; tdGst.textContent = displayFormat(0);
+  const tdTotal = document.createElement("td"); tdTotal.className = "total text-right"; tdTotal.textContent = displayFormat(0);
 
   const tdAction = document.createElement("td");
   const remBtn = document.createElement("button");
@@ -213,6 +336,7 @@ function addRow(defaults = {}){
   return tr;
 }
 
+/* Calculate row and grand */
 function calculateRow(tr){
   if(!tr) return;
   const basic = parseNum(tr.querySelector(".basic").value);
@@ -220,7 +344,7 @@ function calculateRow(tr){
   const insurance = parseNum(tr.querySelector(".insurance").value);
   const transport = parseNum(tr.querySelector(".transport").value);
 
-  const gst = basic * GST_RATE; // GST only on basic
+  const gst = basic * GST_RATE;
   const total = basic + packing + insurance + transport + gst;
 
   tr.querySelector(".gst").textContent = displayFormat(gst);
@@ -228,7 +352,6 @@ function calculateRow(tr){
 
   calcGrand();
 }
-
 function calcGrand(){
   let g = 0;
   document.querySelectorAll("#itemsTable tbody tr").forEach(r => {
@@ -237,15 +360,11 @@ function calcGrand(){
   });
   document.getElementById("grandTotal").textContent = displayFormat(g);
 }
-
-/* start with one row */
 addRow();
-
-/* recalc occasionally to handle pasted values */
 setInterval(()=> document.querySelectorAll("#itemsTable tbody tr").forEach(r=> calculateRow(r)), 1200);
 
 /* =========================
-   PDF generation (Dear Sir above table, no gap between Dear Sir and table)
+   PDF generation (Quotation)
    ========================= */
 let lastDoc = null;
 function isIOS(){ return /iP(hone|od|ad)/.test(navigator.platform) || (navigator.userAgent.includes("Mac") && 'ontouchend' in document); }
@@ -281,14 +400,14 @@ async function generatePDF(){
   doc.text(to, 30, 60, {maxWidth:100});
   doc.text("Date: " + date, 190, 60, {align:"right"});
 
-  // Intro (Dear Sir) placed above the table with a bigger top gap after address
-  let introY = 95; // <-- changed only this line (more space above Dear Sir)
+  // Intro (Dear Sir) placed above the table
+  let introY = 95;
   doc.setFontSize(10);
   const introText = document.getElementById("intro").value || "";
   const splitIntro = doc.splitTextToSize(introText, 170);
   doc.text(splitIntro, 20, introY);
 
-  // Build rows from items
+  // Build rows
   const rows = [];
   document.querySelectorAll("#itemsTable tbody tr").forEach(tr => {
     const machine = tr.querySelector(".machine").value || "";
@@ -304,7 +423,7 @@ async function generatePDF(){
 
   // Start table immediately below the "Dear Sir" text (no extra gap)
   doc.autoTable({
-    startY: introY + splitIntro.length * 5, // tight: table begins right after the intro text
+    startY: introY + splitIntro.length * 5,
     head: [[
       "Printing Machine Model","Model","Basic Price","Packing Charges",
       "Insurance & Other Charges","Transportation Charges","GST (18%)","Total"
@@ -356,7 +475,7 @@ async function generatePDF(){
   doc.setFont("helvetica","bold");
   doc.text("For Gold Graphic India", 150, y+30);
 
-  // Open PDF in new tab with iOS fallback
+  // open pdf in new tab (iOS fallback)
   try {
     if (isIOS()) {
       const pdfDataUri = doc.output('datauristring');
@@ -397,6 +516,39 @@ function downloadPDF(){
     } catch(err) { alert('Download failed: ' + (err.message || err)); }
   }
 }
+
+/* =========================
+   NAVIGATION: Quotation <-> Invoice toggle
+   ========================= */
+const navQuotation = document.getElementById('nav-quotation');
+const navInvoice = document.getElementById('nav-invoice');
+const sectionQuotation = document.getElementById('section-quotation');
+const sectionInvoice = document.getElementById('section-invoice');
+
+function showQuotation(){
+  sectionQuotation.style.display = '';
+  sectionInvoice.style.display = 'none';
+  navQuotation.classList.add('active');
+  navInvoice.classList.remove('active');
+  navQuotation.setAttribute('aria-selected','true');
+  navInvoice.setAttribute('aria-selected','false');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function showInvoice(){
+  sectionQuotation.style.display = 'none';
+  sectionInvoice.style.display = '';
+  navQuotation.classList.remove('active');
+  navInvoice.classList.add('active');
+  navQuotation.setAttribute('aria-selected','false');
+  navInvoice.setAttribute('aria-selected','true');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+navQuotation.addEventListener('click', showQuotation);
+navInvoice.addEventListener('click', showInvoice);
+
+/* initialize: show quotation */
+showQuotation();
 </script>
 </body>
 </html>
